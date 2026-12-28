@@ -35,8 +35,11 @@ class _AprovarCadastrosPageState extends State<AprovarCadastrosPage> {
 
   String _gerarLinkAutoCadastro() {
     if (kIsWeb) {
-      final origin = Uri.base.origin;
-      return '$origin/?cadastro=membro';
+      final path = Uri.base.path;
+      final cleanPath = path.endsWith('/')
+          ? path
+          : path.substring(0, path.lastIndexOf('/') + 1);
+      return '${Uri.base.origin}$cleanPath?cadastro=membro';
     }
     return '?cadastro=membro';
   }
