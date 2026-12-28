@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:admg_app/screens/institutional_page.dart';
+import 'package:admg_app/screens/membros/auto_cadastro_membro_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,10 +17,27 @@ void main() async {
 
   final prefs = await SharedPreferences.getInstance();
   final temCredenciais = prefs.containsKey('usuario_nome');
+  final ehAutoCadastro = Uri.base.queryParameters['cadastro'] == 'membro' ||
+      Uri.base.path.contains('auto-cadastro') ||
+      Uri.base.fragment.contains('auto-cadastro');
+
+  final Widget telaPadrao =
+      temCredenciais ? const HomePage() : const InstitutionalPage();
 
   runApp(MyApp(
-      telaInicial:
-          temCredenciais ? const HomePage() : const InstitutionalPage()));
+    telaInicial: ehAutoCadastro
+        ? Builder(
+            builder: (context) => AutoCadastroMembroPage(
+              onVoltarInicio: () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => telaPadrao),
+                );
+              },
+            ),
+          )
+        : telaPadrao,
+  ));
 }
 
 class MyApp extends StatelessWidget {

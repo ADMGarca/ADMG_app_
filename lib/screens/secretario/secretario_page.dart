@@ -1,12 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:admg_app/screens/login/login_page.dart';
 import 'package:admg_app/screens/secretario/gerenciar_usuarios_page.dart';
 import 'package:admg_app/screens/secretario/gerenciar_membros_page.dart';
+import 'package:admg_app/screens/secretario/aprovar_cadastros_page.dart';
 import 'package:admg_app/screens/secretario/reports/secretario_reports_page.dart';
 import 'package:admg_app/screens/secretario/config/secretario_config_page.dart';
 
-class SecretarioPage extends StatelessWidget {
+class SecretarioPage extends StatefulWidget {
   const SecretarioPage({super.key});
+
+  @override
+  State<SecretarioPage> createState() => _SecretarioPageState();
+}
+
+class _SecretarioPageState extends State<SecretarioPage> {
+  int _pendentesCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarPendentesCount();
+  }
+
+  Future<void> _carregarPendentesCount() async {
+    try {
+      final rows = await Supabase.instance.client
+          .from('membros_pendentes')
+          .select('id')
+          .eq('status', 'pendente');
+      if (mounted) {
+        setState(() => _pendentesCount = (rows as List).length);
+      }
+    } catch (_) {
+      // Ignora caso a tabela ainda não tenha sido criada no Supabase
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +130,25 @@ class SecretarioPage extends StatelessWidget {
                       const SizedBox(height: 16),
                       _buildMenuButton(
                         context: context,
+                        text: 'Aprovar Pré-Cadastros',
+                        icon: Icons.how_to_reg,
+                        badgeCount: _pendentesCount,
+                        description:
+                            'Revisar e aprovar cadastros enviados pelo link público',
+                        onPressed: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const AprovarCadastrosPage(),
+                            ),
+                          );
+                          _carregarPendentesCount();
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      _buildMenuButton(
+                        context: context,
                         text: 'Relatórios',
                         icon: Icons.assessment,
                         description: 'Gerar relatórios e estatísticas',
@@ -141,6 +189,7 @@ class SecretarioPage extends StatelessWidget {
     required IconData icon,
     required String description,
     required VoidCallback onPressed,
+    int badgeCount = 0,
   }) {
     return Container(
       width: double.infinity,
@@ -200,6 +249,25 @@ class SecretarioPage extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (badgeCount > 0) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.orange,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      '$badgeCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 const Icon(
                   Icons.arrow_forward_ios,
                   color: Colors.black26,
